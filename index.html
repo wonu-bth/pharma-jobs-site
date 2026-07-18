@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>药聘通 — 全链路药学人才智能匹配超级平台</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #0D9488;
+  --primary-dark: #0F766E;
+  --primary-light: #14B8A6;
+  --accent: #F59E0B;
+  --accent-light: #FCD34D;
+  --neon-green: #00FF88;
+  --neon-cyan: #00E5FF;
+  --neon-purple: #A855F7;
+  --bg-dark: #050A18;
+  --bg-card: rgba(15,23,42,0.6);
+  --bg-card-hover: rgba(30,41,59,0.8);
+  --text-primary: #F0F4FF;
+  --text-secondary: #8892B0;
+  --text-muted: #5A6580;
+  --gradient-main: linear-gradient(135deg, #0D9488, #06B6D4, #A855F7, #F59E0B);
+  --gradient-card: linear-gradient(145deg, rgba(13,148,136,0.08), rgba(168,85,247,0.04));
+  --radius: 16px;
+  --radius-lg: 24px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Noto Sans SC', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  background: var(--bg-dark);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ====== CUSTOM CURSOR ====== */
+.cursor-dot {
+  position: fixed;
+  width: 8px; height: 8px;
+  background: var(--neon-cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  mix-blend-mode: screen;
+  transition: transform 0.1s;
+  box-shadow: 0 0 20px var(--neon-cyan), 0 0 60px var(--neon-cyan);
+}
+.cursor-ring {
+  position: fixed;
+  width: 40px; height: 40px;
+  border: 2px solid rgba(0,229,255,0.4);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99998;
+  transition: all 0.15s ease-out;
+}
+.cursor-glow {
+  position: fixed;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(13,148,136,0.08) 0%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  transition: all 0.3s ease-out;
+}
+
+/* ====== PARTICLE CANVAS ====== */
+#particles-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ====== MOLECULE CANVAS (second layer) ====== */
+#molecule-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ====== NOISE OVERLAY ====== */
+.noise-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+}
+
+/* ====== FLOATING ARTISTIC TEXT (background layer) ====== */
+.art-text-layer {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.art-char {
+  position: absolute;
+  font-weight: 900;
+  opacity: 0.025;
+  color: var(--primary-light);
+  user-select: none;
+  animation: artFloat 20s ease-in-out infinite;
+  white-space: nowrap;
+}
+.art-char.accent { color: var(--accent); opacity: 0.02; }
+.art-char.purple { color: var(--neon-purple); opacity: 0.02; }
+.art-char.formula {
+  font-family: 'Courier New', monospace;
+  font-weight: 400;
+  color: var(--neon-cyan);
+  opacity: 0.04;
+  font-size: 14px !important;
+  letter-spacing: 2px;
+}
+@keyframes artFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-30px) rotate(2deg); }
+  50% { transform: translateY(-15px) rotate(-1deg); }
+  75% { transform: translateY(-40px) rotate(1deg); }
+}
+
+/* ====== STATUS BAR ====== */
+.status-bar {
+  background: linear-gradient(90deg, var(--primary-dark), var(--neon-purple), var(--accent), var(--primary));
+  background-size: 400% 100%;
+  animation: gradientShift 6s ease infinite;
+  padding: 10px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  position: relative;
+  z-index: 100;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.status-bar span {
+  display: inline-block;
+  margin: 0 20px;
+  opacity: 0.95;
+}
+.status-bar span::before {
+  content: '';
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: var(--neon-green);
+  border-radius: 50%;
+  margin-right: 8px;
+  animation: statusPulse 1.2s infinite;
+  box-shadow: 0 0 8px var(--neon-green);
+  vertical-align: middle;
+}
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes statusPulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--neon-green); }
+  50% { opacity: 0.3; box-shadow: 0 0 2px var(--neon-green); }
+}
+
+/* ====== NAVIGATION ====== */
+.navbar {
+  position: sticky; top: 0;
+  z-index: 99;
+  background: rgba(5, 10, 24, 0.7);
+  backdrop-filter: blur(30px) saturate(1.5);
+  border-bottom: 1px solid rgba(13,148,136,0.15);
+  padding: 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+}
+.navbar.scrolled {
+  background: rgba(5, 10, 24, 0.92);
+  box-shadow: 0 4px 40px rgba(0,0,0,0.5), 0 0 80px rgba(13,148,136,0.05);
+}
+.logo {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 24px; font-weight: 900;
+  letter-spacing: 3px;
+}
+.logo-text {
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 4s ease infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo-icon {
+  width: 44px; height: 44px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 4s ease infinite;
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  color: white;
+  -webkit-text-fill-color: white;
+  box-shadow: 0 0 30px rgba(13,148,136,0.4);
+  position: relative;
+}
+.logo-icon::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 16px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 4s ease infinite;
+  z-index: -1;
+  opacity: 0.5;
+  filter: blur(8px);
+}
+.nav-links { display: flex; gap: 28px; list-style: none; }
+.nav-links a {
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: 14px; font-weight: 500;
+  transition: all 0.3s;
+  position: relative;
+  padding: 4px 0;
+  cursor: none;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0;
+  width: 0; height: 2px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 3s ease infinite;
+  transition: width 0.3s cubic-bezier(0.2,0,0,1);
+}
+.nav-links a:hover { color: var(--text-primary); }
+.nav-links a:hover::after { width: 100%; }
+.nav-cta {
+  background: var(--gradient-main) !important;
+  background-size: 300% 300% !important;
+  animation: gradientShift 3s ease infinite;
+  color: #fff !important;
+  padding: 10px 28px !important;
+  border-radius: 50px !important;
+  font-weight: 700 !important;
+  border: none;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 30px rgba(13,148,136,0.3);
+}
+.nav-cta::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: btnShine 3s infinite;
+}
+@keyframes btnShine {
+  0% { left: -100%; }
+  20% { left: 100%; }
+  100% { left: 100%; }
+}
+.nav-cta::after { display: none !important; }
+
+/* ====== HERO ====== */
+.hero {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 120px 48px 80px;
+  overflow: hidden;
+}
+/* Giant background art text in hero */
+.hero-bg-text {
+  position: absolute;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+.hero-bg-text.t1 {
+  top: 5%; left: -5%;
+  font-size: 28vw;
+  color: rgba(13,148,136,0.03);
+  animation: bgTextDrift 25s ease-in-out infinite;
+}
+.hero-bg-text.t2 {
+  bottom: 10%; right: -10%;
+  font-size: 18vw;
+  color: rgba(168,85,247,0.03);
+  animation: bgTextDrift 30s ease-in-out infinite reverse;
+}
+.hero-bg-text.t3 {
+  top: 40%; left: 30%;
+  font-size: 12vw;
+  font-family: 'Courier New', monospace;
+  font-weight: 400;
+  color: rgba(0,229,255,0.025);
+  letter-spacing: 12px;
+  animation: bgTextDrift 20s ease-in-out infinite;
+}
+@keyframes bgTextDrift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33% { transform: translate(20px, -30px) rotate(0.5deg); }
+  66% { transform: translate(-15px, 20px) rotate(-0.3deg); }
+}
+
+/* Gradient mesh orbs */
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  z-index: 0;
+  animation: orbFloat 10s ease-in-out infinite;
+}
+.hero-orb.o1 {
+  width: 600px; height: 600px;
+  top: -10%; right: -10%;
+  background: radial-gradient(circle, rgba(13,148,136,0.25), transparent 70%);
+  animation-duration: 12s;
+}
+.hero-orb.o2 {
+  width: 500px; height: 500px;
+  bottom: -15%; left: -5%;
+  background: radial-gradient(circle, rgba(168,85,247,0.2), transparent 70%);
+  animation-duration: 15s;
+  animation-delay: -5s;
+}
+.hero-orb.o3 {
+  width: 350px; height: 350px;
+  top: 30%; left: 40%;
+  background: radial-gradient(circle, rgba(245,158,11,0.12), transparent 70%);
+  animation-duration: 18s;
+  animation-delay: -8s;
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(40px, -60px) scale(1.1); }
+  50% { transform: translate(-30px, 30px) scale(0.95); }
+  75% { transform: translate(50px, 40px) scale(1.05); }
+}
+
+.hero-content {
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+}
+.hero-text h1 {
+  font-size: clamp(48px, 5.5vw, 80px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin-bottom: 28px;
+  letter-spacing: -2px;
+}
+/* Glitch effect on hero title */
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  overflow: hidden;
+}
+.glitch::before {
+  color: var(--neon-cyan);
+  z-index: -1;
+  animation: glitch1 3s infinite linear alternate-reverse;
+}
+.glitch::after {
+  color: var(--neon-purple);
+  z-index: -2;
+  animation: glitch2 2s infinite linear alternate-reverse;
+}
+@keyframes glitch1 {
+  0% { clip-path: inset(40% 0 61% 0); transform: translate(-2px, 2px); }
+  20% { clip-path: inset(92% 0 1% 0); transform: translate(1px, -1px); }
+  40% { clip-path: inset(43% 0 1% 0); transform: translate(-1px, 3px); }
+  60% { clip-path: inset(25% 0 58% 0); transform: translate(3px, 1px); }
+  80% { clip-path: inset(54% 0 7% 0); transform: translate(-3px, -2px); }
+  100% { clip-path: inset(58% 0 43% 0); transform: translate(2px, -3px); }
+}
+@keyframes glitch2 {
+  0% { clip-path: inset(65% 0 13% 0); transform: translate(3px, -1px); }
+  20% { clip-path: inset(15% 0 62% 0); transform: translate(-2px, 2px); }
+  40% { clip-path: inset(78% 0 3% 0); transform: translate(1px, -3px); }
+  60% { clip-path: inset(5% 0 78% 0); transform: translate(-3px, 1px); }
+  80% { clip-path: inset(38% 0 24% 0); transform: translate(2px, 3px); }
+  100% { clip-path: inset(82% 0 5% 0); transform: translate(-1px, -2px); }
+}
+.gradient-text {
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 5s ease infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.accent-text {
+  color: var(--accent);
+  -webkit-text-fill-color: var(--accent);
+  position: relative;
+  text-shadow: 0 0 40px rgba(245,158,11,0.3);
+}
+.accent-text::after {
+  content: '';
+  position: absolute;
+  bottom: 2px; left: 0;
+  width: 100%; height: 8px;
+  background: var(--accent);
+  opacity: 0.2;
+  border-radius: 4px;
+}
+.hero-text p {
+  font-size: 18px;
+  color: var(--text-secondary);
+  margin-bottom: 40px;
+  max-width: 560px;
+  line-height: 2;
+}
+.hero-buttons { display: flex; gap: 16px; margin-bottom: 60px; }
+.btn-primary {
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 3s ease infinite;
+  color: #fff;
+  padding: 18px 44px;
+  border-radius: 50px;
+  font-size: 16px; font-weight: 700;
+  border: none; cursor: none;
+  transition: all 0.4s cubic-bezier(0.2,0,0,1);
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 10px;
+  position: relative; overflow: hidden;
+  box-shadow: 0 4px 30px rgba(13,148,136,0.3);
+}
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+  animation: btnShine 3s infinite;
+}
+.btn-primary:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 20px 60px rgba(13,148,136,0.5), 0 0 100px rgba(13,148,136,0.2);
+}
+.btn-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  padding: 18px 44px;
+  border-radius: 50px;
+  font-size: 16px; font-weight: 600;
+  border: 2px solid rgba(13,148,136,0.3);
+  cursor: none;
+  transition: all 0.4s cubic-bezier(0.2,0,0,1);
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 10px;
+  backdrop-filter: blur(10px);
+}
+.btn-secondary:hover {
+  border-color: var(--primary);
+  background: rgba(13,148,136,0.1);
+  transform: translateY(-6px);
+  box-shadow: 0 0 40px rgba(13,148,136,0.15);
+}
+
+/* Hero visual - DNA helix / orbit system */
+.hero-visual { position: relative; display: flex; justify-content: center; align-items: center; }
+.hero-visual-inner {
+  width: 100%; max-width: 540px;
+  aspect-ratio: 1;
+  position: relative;
+}
+.orbit-ring {
+  position: absolute;
+  border: 1px solid rgba(13,148,136,0.15);
+  border-radius: 50%;
+  animation: orbitSpin linear infinite;
+}
+.orbit-ring::before {
+  content: '';
+  position: absolute;
+  width: 100%; height: 100%;
+  top: 0; left: 0;
+  border-radius: 50%;
+  border: 1px dashed rgba(168,85,247,0.08);
+  animation: orbitSpin 20s linear infinite reverse;
+}
+.orbit-ring:nth-child(1) { width: 100%; height: 100%; top: 0; left: 0; animation-duration: 25s; }
+.orbit-ring:nth-child(2) { width: 78%; height: 78%; top: 11%; left: 11%; animation-duration: 18s; animation-direction: reverse; border-color: rgba(245,158,11,0.15); }
+.orbit-ring:nth-child(3) { width: 55%; height: 55%; top: 22.5%; left: 22.5%; animation-duration: 12s; border-color: rgba(0,229,255,0.15); }
+.orbit-ring:nth-child(4) { width: 35%; height: 35%; top: 32.5%; left: 32.5%; animation-duration: 8s; animation-direction: reverse; border-color: rgba(168,85,247,0.15); }
+@keyframes orbitSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.orbit-node {
+  position: absolute;
+  width: 52px; height: 52px;
+  background: rgba(15,23,42,0.8);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid var(--primary);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 0 30px rgba(13,148,136,0.3), inset 0 0 20px rgba(13,148,136,0.05);
+  animation: nodeFloat 4s ease-in-out infinite;
+}
+.orbit-node:nth-child(5) { top: -26px; left: calc(50% - 26px); animation-delay: 0s; }
+.orbit-node:nth-child(6) { top: calc(50% - 26px); right: -26px; animation-delay: 0.6s; border-color: var(--accent); box-shadow: 0 0 30px rgba(245,158,11,0.3); }
+.orbit-node:nth-child(7) { bottom: -26px; left: calc(50% - 26px); animation-delay: 1.2s; border-color: var(--neon-purple); box-shadow: 0 0 30px rgba(168,85,247,0.3); }
+.orbit-node:nth-child(8) { top: calc(50% - 26px); left: -26px; animation-delay: 1.8s; border-color: var(--neon-cyan); box-shadow: 0 0 30px rgba(0,229,255,0.3); }
+.orbit-node:nth-child(9) { top: 8%; right: 8%; animation-delay: 0.3s; }
+.orbit-node:nth-child(10) { bottom: 8%; left: 8%; animation-delay: 0.9s; }
+.orbit-node:nth-child(11) { top: 8%; left: 8%; animation-delay: 1.5s; border-color: var(--neon-green); box-shadow: 0 0 30px rgba(0,255,136,0.3); }
+.orbit-node:nth-child(12) { bottom: 8%; right: 8%; animation-delay: 2.1s; }
+@keyframes nodeFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.center-badge {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 110px; height: 110px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 4s ease infinite;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 44px;
+  box-shadow: 0 0 80px rgba(13,148,136,0.4), 0 0 160px rgba(13,148,136,0.1);
+  animation: centerPulse 3s ease-in-out infinite, gradientShift 4s ease infinite;
+}
+@keyframes centerPulse {
+  0%, 100% { box-shadow: 0 0 80px rgba(13,148,136,0.4), 0 0 160px rgba(13,148,136,0.1); }
+  50% { box-shadow: 0 0 120px rgba(13,148,136,0.6), 0 0 240px rgba(13,148,136,0.2); }
+}
+
+/* ====== STATS BAR ====== */
+.stats-bar {
+  position: relative; z-index: 2;
+  background: rgba(15,23,42,0.5);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(13,148,136,0.15);
+  border-bottom: 1px solid rgba(13,148,136,0.15);
+  padding: 56px 48px;
+}
+/* Big art text behind stats */
+.stats-bg-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 20vw;
+  font-weight: 900;
+  color: rgba(13,148,136,0.02);
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.stats-grid {
+  max-width: 1400px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 32px; text-align: center;
+  position: relative; z-index: 2;
+}
+.stat-item { position: relative; }
+.stat-item::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 10%; height: 80%; width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(13,148,136,0.3), transparent);
+}
+.stat-item:last-child::after { display: none; }
+.stat-number {
+  font-size: 52px; font-weight: 900;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 5s ease infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.2;
+  filter: drop-shadow(0 0 20px rgba(13,148,136,0.3));
+}
+.stat-label { font-size: 14px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+.stat-badge {
+  display: inline-block;
+  background: rgba(13,148,136,0.12);
+  color: var(--primary-light);
+  font-size: 11px; font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-top: 8px;
+  border: 1px solid rgba(13,148,136,0.2);
+}
+
+/* ====== SECTION COMMON ====== */
+section {
+  position: relative; z-index: 2;
+  padding: 140px 48px;
+}
+/* Every section gets a giant decorative background word */
+.section-art-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 25vw;
+  font-weight: 900;
+  opacity: 0.015;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 8s ease infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.section-header { text-align: center; margin-bottom: 80px; }
+.section-tag {
+  display: inline-block;
+  background: rgba(13,148,136,0.1);
+  color: var(--primary-light);
+  font-size: 12px; font-weight: 700;
+  padding: 6px 24px;
+  border-radius: 50px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  border: 1px solid rgba(13,148,136,0.25);
+  backdrop-filter: blur(10px);
+}
+.section-header h2 {
+  font-size: clamp(36px, 4.5vw, 60px);
+  font-weight: 900;
+  margin-bottom: 16px;
+  letter-spacing: -1px;
+}
+.section-header p {
+  font-size: 18px;
+  color: var(--text-secondary);
+  max-width: 680px;
+  margin: 0 auto;
+  line-height: 1.9;
+}
+
+/* ====== SERVICES ====== */
+.services { background: transparent; }
+.services-grid {
+  max-width: 1400px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+.service-card {
+  background: var(--gradient-card);
+  background-color: rgba(15,23,42,0.5);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(13,148,136,0.12);
+  border-radius: var(--radius-lg);
+  padding: 44px 32px;
+  transition: all 0.5s cubic-bezier(0.2,0,0,1);
+  position: relative; overflow: hidden;
+  cursor: none;
+  transform-style: preserve-3d;
+}
+.service-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 3px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 3s ease infinite;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.2,0,0,1);
+}
+.service-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(13,148,136,0.08) 0%, transparent 50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.service-card:hover {
+  transform: translateY(-12px);
+  box-shadow: 0 24px 80px rgba(13,148,136,0.15), 0 0 0 1px rgba(13,148,136,0.3);
+  border-color: rgba(13,148,136,0.3);
+}
+.service-card:hover::before { transform: scaleX(1); }
+.service-card:hover::after { opacity: 1; }
+.service-number {
+  font-size: 12px; font-weight: 700;
+  color: var(--primary-light);
+  opacity: 0.5;
+  margin-bottom: 16px;
+  letter-spacing: 3px;
+  font-family: 'Courier New', monospace;
+}
+.service-icon { font-size: 44px; margin-bottom: 20px; display: block; }
+.service-card h3 { font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+.service-card p { font-size: 15px; color: var(--text-secondary); line-height: 1.8; margin-bottom: 20px; }
+.service-link {
+  color: var(--primary-light);
+  font-size: 14px; font-weight: 600;
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: gap 0.3s;
+  cursor: none;
+}
+.service-link:hover { gap: 14px; }
+
+/* ====== ADVANTAGES ====== */
+.advantages { background: transparent; }
+.advantages-grid {
+  max-width: 1400px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+.advantage-card {
+  background: rgba(15,23,42,0.5);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(13,148,136,0.12);
+  border-radius: var(--radius-lg);
+  padding: 52px 28px;
+  text-align: center;
+  transition: all 0.5s cubic-bezier(0.2,0,0,1);
+  position: relative;
+  overflow: hidden;
+}
+.advantage-card::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: conic-gradient(from 0deg, transparent, rgba(13,148,136,0.08), transparent, rgba(168,85,247,0.06), transparent);
+  animation: rotateBg 10s linear infinite;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.advantage-card:hover::before { opacity: 1; }
+.advantage-card:hover {
+  transform: translateY(-16px) scale(1.02);
+  box-shadow: 0 30px 80px rgba(13,148,136,0.2);
+  border-color: var(--primary);
+}
+@keyframes rotateBg { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.advantage-icon { font-size: 60px; margin-bottom: 24px; display: block; position: relative; z-index: 2; }
+.advantage-card h3 { font-size: 20px; font-weight: 700; margin-bottom: 14px; position: relative; z-index: 2; }
+.advantage-card p { font-size: 14px; color: var(--text-secondary); line-height: 1.8; position: relative; z-index: 2; }
+
+/* ====== PROCESS ====== */
+.process { background: transparent; }
+.process-timeline { max-width: 1000px; margin: 0 auto; position: relative; }
+.process-timeline::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 0; bottom: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--primary), var(--neon-purple), var(--accent), var(--neon-cyan), var(--primary));
+  background-size: 100% 300%;
+  animation: lineGradient 6s ease infinite;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  box-shadow: 0 0 20px rgba(13,148,136,0.3);
+}
+@keyframes lineGradient {
+  0% { background-position: 0% 0%; }
+  50% { background-position: 0% 100%; }
+  100% { background-position: 0% 0%; }
+}
+.process-step {
+  display: flex; align-items: center;
+  margin-bottom: 72px; position: relative;
+}
+.process-step:nth-child(odd) { flex-direction: row; text-align: right; }
+.process-step:nth-child(even) { flex-direction: row-reverse; text-align: left; }
+.process-step-content {
+  width: 44%;
+  background: rgba(15,23,42,0.6);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(13,148,136,0.15);
+  border-radius: var(--radius-lg);
+  padding: 36px;
+  transition: all 0.5s cubic-bezier(0.2,0,0,1);
+}
+.process-step-content:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 60px rgba(13,148,136,0.15);
+  border-color: var(--primary);
+}
+.process-step-number {
+  position: absolute;
+  left: 50%; transform: translateX(-50%);
+  width: 60px; height: 60px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 4s ease infinite;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; font-weight: 900; color: #fff;
+  z-index: 2;
+  box-shadow: 0 0 40px rgba(13,148,136,0.4), 0 0 80px rgba(13,148,136,0.1);
+}
+.process-step-content h3 { font-size: 20px; font-weight: 700; margin-bottom: 10px; }
+.process-step-content p { font-size: 15px; color: var(--text-secondary); line-height: 1.8; }
+
+/* ====== TESTIMONIALS ====== */
+.testimonials { background: transparent; }
+.testimonials-grid {
+  max-width: 1400px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+.testimonial-card {
+  background: rgba(15,23,42,0.5);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(13,148,136,0.12);
+  border-radius: var(--radius-lg);
+  padding: 44px 32px;
+  transition: all 0.5s cubic-bezier(0.2,0,0,1);
+  position: relative;
+  overflow: hidden;
+}
+.testimonial-card::before {
+  content: '\201C';
+  position: absolute;
+  top: 16px; right: 24px;
+  font-size: 100px;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 5s ease infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  opacity: 0.15;
+  font-family: Georgia, serif;
+  line-height: 1;
+}
+.testimonial-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 24px 80px rgba(13,148,136,0.15);
+  border-color: rgba(13,148,136,0.3);
+}
+.testimonial-stars { color: var(--accent); font-size: 18px; margin-bottom: 16px; letter-spacing: 3px; }
+.testimonial-text { font-size: 15px; color: var(--text-secondary); line-height: 1.9; margin-bottom: 28px; font-style: italic; }
+.testimonial-author { display: flex; align-items: center; gap: 14px; }
+.testimonial-avatar {
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 5s ease infinite;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 700; color: #fff;
+  box-shadow: 0 0 20px rgba(13,148,136,0.3);
+}
+.testimonial-name { font-weight: 700; font-size: 15px; }
+.testimonial-role { font-size: 13px; color: var(--text-muted); }
+
+/* ====== PARTNERS ====== */
+.partners { text-align: center; }
+.partners-logos {
+  max-width: 1200px; margin: 0 auto;
+  display: flex; flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px; align-items: center;
+}
+.partner-logo {
+  background: rgba(15,23,42,0.5);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(13,148,136,0.1);
+  border-radius: var(--radius);
+  padding: 22px 36px;
+  font-size: 16px; font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.4s cubic-bezier(0.2,0,0,1);
+  cursor: none;
+  letter-spacing: 1px;
+}
+.partner-logo:hover {
+  color: var(--primary-light);
+  border-color: var(--primary);
+  transform: translateY(-6px);
+  box-shadow: 0 12px 40px rgba(13,148,136,0.2), 0 0 0 1px rgba(13,148,136,0.2);
+}
+
+/* ====== MARQUEE ====== */
+.marquee-section {
+  overflow: hidden;
+  padding: 28px 0;
+  background: rgba(13,148,136,0.03);
+  border-top: 1px solid rgba(13,148,136,0.1);
+  border-bottom: 1px solid rgba(13,148,136,0.1);
+  position: relative; z-index: 2;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+.marquee-item {
+  white-space: nowrap;
+  padding: 0 40px;
+  font-size: 15px; font-weight: 600;
+  color: var(--text-muted);
+  display: flex; align-items: center; gap: 12px;
+}
+.marquee-item .dot {
+  width: 5px; height: 5px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 8px var(--primary);
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* ====== CTA ====== */
+.cta-section {
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  padding: 160px 48px;
+}
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: -200px; left: 50%;
+  transform: translateX(-50%);
+  width: 1000px; height: 1000px;
+  background: radial-gradient(circle, rgba(13,148,136,0.15) 0%, rgba(168,85,247,0.08) 40%, transparent 70%);
+  border-radius: 50%;
+  animation: ctaGlow 5s ease-in-out infinite alternate;
+}
+@keyframes ctaGlow {
+  0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+  100% { transform: translateX(-50%) scale(1.2); opacity: 1; }
+}
+.cta-bg-text {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 30vw;
+  font-weight: 900;
+  opacity: 0.015;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--accent);
+}
+.cta-content {
+  position: relative; z-index: 2;
+  max-width: 800px; margin: 0 auto;
+}
+.cta-content h2 {
+  font-size: clamp(40px, 5vw, 64px);
+  font-weight: 900;
+  margin-bottom: 24px;
+  line-height: 1.2;
+}
+.cta-content p {
+  font-size: 18px;
+  color: var(--text-secondary);
+  margin-bottom: 48px;
+  line-height: 1.9;
+}
+.cta-buttons { display: flex; justify-content: center; gap: 20px; }
+.cta-trust { margin-top: 36px; font-size: 13px; color: var(--text-muted); }
+
+/* ====== FOOTER ====== */
+.footer {
+  background: rgba(5,10,24,0.95);
+  border-top: 1px solid rgba(13,148,136,0.12);
+  padding: 72px 48px 36px;
+  position: relative; z-index: 2;
+}
+.footer-grid {
+  max-width: 1400px; margin: 0 auto;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 56px;
+}
+.footer-brand .logo { margin-bottom: 16px; }
+.footer-brand p { font-size: 14px; color: var(--text-muted); line-height: 1.8; max-width: 300px; }
+.footer-col h4 {
+  font-size: 13px; font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+.footer-col a {
+  display: block;
+  font-size: 14px;
+  color: var(--text-muted);
+  text-decoration: none;
+  margin-bottom: 10px;
+  transition: color 0.3s;
+  cursor: none;
+}
+.footer-col a:hover { color: var(--primary-light); }
+.footer-bottom {
+  max-width: 1400px; margin: 0 auto;
+  padding-top: 36px;
+  border-top: 1px solid rgba(13,148,136,0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px; color: var(--text-muted);
+}
+
+/* ====== FLOATING BADGE ====== */
+.floating-badge {
+  position: fixed;
+  bottom: 36px; right: 36px;
+  z-index: 100;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 3s ease infinite;
+  width: 68px; height: 68px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  cursor: none;
+  box-shadow: 0 8px 40px rgba(13,148,136,0.5), 0 0 80px rgba(13,148,136,0.15);
+  transition: all 0.3s;
+  text-decoration: none;
+}
+.floating-badge:hover {
+  transform: scale(1.2);
+  box-shadow: 0 16px 60px rgba(13,148,136,0.6), 0 0 120px rgba(13,148,136,0.2);
+}
+.floating-badge::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: var(--gradient-main);
+  background-size: 300% 300%;
+  animation: gradientShift 3s ease infinite;
+  z-index: -1;
+  opacity: 0.4;
+  filter: blur(12px);
+}
+
+/* ====== SCROLL ANIMATIONS ====== */
+.fade-up {
+  opacity: 0;
+  transform: translateY(50px);
+  transition: all 1s cubic-bezier(0.2,0,0,1);
+}
+.fade-up.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ====== RESPONSIVE ====== */
+@media (max-width: 1024px) {
+  .hero-content { grid-template-columns: 1fr; gap: 40px; }
+  .hero-visual { display: none; }
+  .services-grid { grid-template-columns: repeat(2, 1fr); }
+  .advantages-grid { grid-template-columns: repeat(2, 1fr); }
+  .testimonials-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .footer-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 768px) {
+  body { cursor: auto; }
+  .cursor-dot, .cursor-ring, .cursor-glow { display: none; }
+  section { padding: 80px 20px; }
+  .navbar { padding: 0 20px; }
+  .nav-links { display: none; }
+  .services-grid, .advantages-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .hero { padding: 80px 20px; }
+  .hero-buttons { flex-direction: column; }
+  .hero-bg-text { display: none; }
+  .section-art-text { display: none; }
+  .process-timeline::before { left: 24px; }
+  .process-step, .process-step:nth-child(odd), .process-step:nth-child(even) {
+    flex-direction: column; text-align: left; padding-left: 64px;
+  }
+  .process-step-content { width: 100%; }
+  .process-step-number { left: 0; transform: none; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-bottom { flex-direction: column; gap: 8px; text-align: center; }
+  .cta-buttons { flex-direction: column; align-items: center; }
+  .btn-primary, .btn-secondary, .nav-cta, .service-link, .footer-col a, .partner-logo { cursor: auto; }
+}
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div class="cursor-dot" id="cursorDot"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<div class="cursor-glow" id="cursorGlow"></div>
+
+<!-- Particle Canvas (primary particles) -->
+<canvas id="particles-canvas"></canvas>
+<!-- Molecule Canvas (floating molecular structures) -->
+<canvas id="molecule-canvas"></canvas>
+
+<!-- Noise Overlay -->
+<div class="noise-overlay"></div>
+
+<!-- Floating Artistic Text Layer -->
+<div class="art-text-layer" id="artTextLayer"></div>
+
+<!-- Status Bar -->
+<div class="status-bar">
+  <span>全链路药学人才匹配引擎 v5.2 已激活</span>
+  <span>AI 药智脑大模型实时运算中</span>
+  <span>全国 327 城 14,892 个岗位在线</span>
+  <span>ISO 27001 信息安全认证</span>
+</div>
+
+<!-- Navigation -->
+<nav class="navbar" id="navbar">
+  <div class="logo">
+    <div class="logo-icon">&#x2695;</div>
+    <span class="logo-text">药聘通</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#services">核心服务</a></li>
+    <li><a href="#advantages">平台优势</a></li>
+    <li><a href="#process">服务流程</a></li>
+    <li><a href="#testimonials">学员口碑</a></li>
+    <li><a href="#partners">合作药企</a></li>
+    <li><a href="#cta" class="nav-cta">立即免费咨询</a></li>
+  </ul>
+</nav>
+
+<!-- Marquee -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marqueeTrack">
+    <div class="marquee-item"><span class="dot"></span>执业药师</div>
+    <div class="marquee-item"><span class="dot"></span>临床药师</div>
+    <div class="marquee-item"><span class="dot"></span>药物研发 R&D</div>
+    <div class="marquee-item"><span class="dot"></span>药品注册 RA</div>
+    <div class="marquee-item"><span class="dot"></span>药物分析 QC</div>
+    <div class="marquee-item"><span class="dot"></span>药剂学</div>
+    <div class="marquee-item"><span class="dot"></span>药理学</div>
+    <div class="marquee-item"><span class="dot"></span>中药学</div>
+    <div class="marquee-item"><span class="dot"></span>生物制药</div>
+    <div class="marquee-item"><span class="dot"></span>QA / GMP</div>
+    <div class="marquee-item"><span class="dot"></span>医药代表</div>
+    <div class="marquee-item"><span class="dot"></span>药物警戒 PV</div>
+    <div class="marquee-item"><span class="dot"></span>药事管理</div>
+    <div class="marquee-item"><span class="dot"></span>CRA / CRC</div>
+    <div class="marquee-item"><span class="dot"></span>执业药师</div>
+    <div class="marquee-item"><span class="dot"></span>临床药师</div>
+    <div class="marquee-item"><span class="dot"></span>药物研发 R&D</div>
+    <div class="marquee-item"><span class="dot"></span>药品注册 RA</div>
+    <div class="marquee-item"><span class="dot"></span>药物分析 QC</div>
+    <div class="marquee-item"><span class="dot"></span>药剂学</div>
+    <div class="marquee-item"><span class="dot"></span>药理学</div>
+    <div class="marquee-item"><span class="dot"></span>中药学</div>
+    <div class="marquee-item"><span class="dot"></span>生物制药</div>
+    <div class="marquee-item"><span class="dot"></span>QA / GMP</div>
+    <div class="marquee-item"><span class="dot"></span>医药代表</div>
+    <div class="marquee-item"><span class="dot"></span>药物警戒 PV</div>
+    <div class="marquee-item"><span class="dot"></span>药事管理</div>
+    <div class="marquee-item"><span class="dot"></span>CRA / CRC</div>
+  </div>
+</div>
+
+<!-- ====== HERO ====== -->
+<section class="hero">
+  <!-- Giant background art text -->
+  <div class="hero-bg-text t1">药</div>
+  <div class="hero-bg-text t2">PHARMA</div>
+  <div class="hero-bg-text t3">C&#x2081;&#x2088;H&#x2082;&#x2081;NO&#x2083; &middot; C&#x2088;H&#x2089;NO&#x2082; &middot; Pharmakon</div>
+
+  <!-- Gradient orbs -->
+  <div class="hero-orb o1"></div>
+  <div class="hero-orb o2"></div>
+  <div class="hero-orb o3"></div>
+
+  <div class="hero-content">
+    <div class="hero-text">
+      <h1>
+        <span class="glitch gradient-text" data-text="全链路药学人才">全链路药学人才</span><br>
+        智能匹配<span class="accent-text">超级平台</span>
+      </h1>
+      <p>
+        药聘通是中国领先的药学专业求职中介平台，依托 AI 大模型「药智脑」与行业深耕十余年的专家网络，
+        为药学人才提供从简历优化、模拟面试到名企直推的一站式求职解决方案。
+        覆盖执业药师、临床药师、药物研发、药品注册等 120+ 细分岗位方向。
+      </p>
+      <div class="hero-buttons">
+        <a href="#cta" class="btn-primary">&#x1F680; 立即开启高薪 Offer 之路</a>
+        <a href="#services" class="btn-secondary">&#x1F4CB; 查看服务体系</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-visual-inner">
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+        <div class="orbit-ring"></div>
+        <div class="orbit-node">&#x1F3E5;</div>
+        <div class="orbit-node">&#x1F48A;</div>
+        <div class="orbit-node">&#x1F9EA;</div>
+        <div class="orbit-node">&#x1F4CB;</div>
+        <div class="orbit-node">&#x1F4B0;</div>
+        <div class="orbit-node">&#x2764;&#xFE0F;</div>
+        <div class="orbit-node">&#x1F9EC;</div>
+        <div class="orbit-node">&#x1F52C;</div>
+        <div class="center-badge">&#x2695;</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== STATS BAR ====== -->
+<div class="stats-bar">
+  <div class="stats-bg-text">DATA</div>
+  <div class="stats-grid">
+    <div class="stat-item fade-up">
+      <div class="stat-number" data-target="99.7" data-suffix="%">0%</div>
+      <div class="stat-label">Offer 成功率</div>
+      <div class="stat-badge">行业 TOP 0.1%</div>
+    </div>
+    <div class="stat-item fade-up">
+      <div class="stat-number" data-target="52000" data-suffix="+">0</div>
+      <div class="stat-label">累计成功入职</div>
+      <div class="stat-badge">截至 2026 Q2</div>
+    </div>
+    <div class="stat-item fade-up">
+      <div class="stat-number" data-target="3800" data-suffix="+">0</div>
+      <div class="stat-label">合作药企 / 药房</div>
+      <div class="stat-badge">含 Top 50 药企</div>
+    </div>
+    <div class="stat-item fade-up">
+      <div class="stat-number" data-target="327" data-suffix=" 城">0</div>
+      <div class="stat-label">全国服务覆盖</div>
+      <div class="stat-badge">含港澳台地区</div>
+    </div>
+    <div class="stat-item fade-up">
+      <div class="stat-number" data-target="4.97" data-suffix="/5">0</div>
+      <div class="stat-label">学员满意度评分</div>
+      <div class="stat-badge">NPS 92 分</div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== CORE SERVICES ====== -->
+<section class="services" id="services">
+  <div class="section-art-text">服务</div>
+  <div class="section-header fade-up">
+    <div class="section-tag">Core Services</div>
+    <h2>九大核心<span class="gradient-text">服务模块</span></h2>
+    <p>覆盖药学求职全生命周期的 9 项专业级服务能力，经 12 轮 UX 优化，每项均通过药学行业实证检验</p>
+  </div>
+  <div class="services-grid">
+    <div class="service-card fade-up"><div class="service-number">// 01</div><span class="service-icon">&#x1F916;</span><h3>AI 智能简历重塑</h3><p>基于药学行业专属大模型，自动解析实习经历、科研成果与项目经验，生成 ATS 友好型专业简历，关键词命中率提升 340%。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 02</div><span class="service-icon">&#x1F3AF;</span><h3>药企精准岗位匹配</h3><p>智能匹配引擎覆盖辉瑞、恒瑞、药明康德等 3800+ 合作药企，根据您的专业方向、地域偏好和薪资期望进行毫秒级岗位推荐。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 03</div><span class="service-icon">&#x1F3A4;</span><h3>1v1 模拟面试特训</h3><p>由三甲医院药剂科主任、跨国药企 HRD 组成的导师团进行全真模拟面试，覆盖专业面、HR 面、群面等全场景，平均提分 47%。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 04</div><span class="service-icon">&#x1F4BC;</span><h3>名企内推直通车</h3><p>与全国 Top 50 药企建立人才直推通道，简历直达用人部门负责人，跳过海选环节，面试邀约率高达 89%。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 05</div><span class="service-icon">&#x1F4DC;</span><h3>执业药师考证辅导</h3><p>联合药考名师打造「通关保障计划」，历年真题 AI 解析 + 考前冲刺密训，近三年学员通过率 96.3%，远超行业平均水平。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 06</div><span class="service-icon">&#x1F4B0;</span><h3>薪资谈判策略指导</h3><p>基于全国 52 城药学岗位实时薪酬数据库，为您定制薪资谈判方案，学员平均起薪提升 28%，最高涨幅记录达 167%。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 07</div><span class="service-icon">&#x1F310;</span><h3>跨区域 Relocation</h3><p>为异地求职的药学人才提供城市生活指南、租房资源对接、社保转移协助等一站式搬迁服务，已覆盖全国 327 座城市。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 08</div><span class="service-icon">&#x1F4CA;</span><h3>职业发展路径规划</h3><p>药学校友大数据 + 行业趋势分析，为药学生绘制 5 年 / 10 年职业发展路线图，涵盖药房管理、药企晋升、创业等多元路径。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+    <div class="service-card fade-up"><div class="service-number">// 09</div><span class="service-icon">&#x1F91D;</span><h3>药学校友精英社群</h3><p>加入覆盖全国 52000+ 药学从业者的高质量社群网络，定期举办线上分享会与线下沙龙，打通人脉资源的最后一公里。</p><a href="#" class="service-link">了解详情 &#x2192;</a></div>
+  </div>
+</section>
+
+<!-- ====== ADVANTAGES ====== -->
+<section class="advantages" id="advantages">
+  <div class="section-art-text">优势</div>
+  <div class="section-header fade-up">
+    <div class="section-tag">Why Us</div>
+    <h2>为什么选择<span class="gradient-text">药聘通</span></h2>
+    <p>四大核心壁垒，让您的药学求职之路从「困难模式」一键切换到「通关模式」</p>
+  </div>
+  <div class="advantages-grid">
+    <div class="advantage-card fade-up"><span class="advantage-icon">&#x1F9EC;</span><h3>药学行业 DNA</h3><p>团队 80% 成员拥有药学相关硕博学历，深谙药剂、药理、药分、药化等每个细分领域的求职密码。不是泛泛而谈的万能求职，而是精准到分子层面的行业深耕。</p></div>
+    <div class="advantage-card fade-up"><span class="advantage-icon">&#x26A1;</span><h3>AI 效率碾压</h3><p>自研药学行业垂直大模型「药智脑」，简历解析速度 0.3 秒，岗位匹配准确率 97.8%。7&times;24 小时不间断运转，永不疲倦的超级求职助手。</p></div>
+    <div class="advantage-card fade-up"><span class="advantage-icon">&#x1F3E6;</span><h3>顶级药企背书</h3><p>与辉瑞、诺华、恒瑞、药明康德、百济神州等全球 Top 50 药企签署人才战略合作协议，独家岗位资源占比超过 35%，简历直达决策层。</p></div>
+    <div class="advantage-card fade-up"><span class="advantage-icon">&#x1F6E1;&#xFE0F;</span><h3>Offer 保障承诺</h3><p>「签约保障，不 Offer 全额退款」—— 这份底气来自 99.7% 的历史成功率。每一份服务协议都经过公证处公证，零风险开启新征程。</p></div>
+  </div>
+</section>
+
+<!-- ====== PROCESS ====== -->
+<section class="process" id="process">
+  <div class="section-art-text">流程</div>
+  <div class="section-header fade-up">
+    <div class="section-tag">Workflow</div>
+    <h2>五步通关<span class="gradient-text">服务流程</span></h2>
+    <p>从「迷茫药学生」到「高薪药学人」，只需五个标准化步骤</p>
+  </div>
+  <div class="process-timeline">
+    <div class="process-step fade-up"><div class="process-step-content"><h3>&#x1F4DE; 免费咨询 &middot; 需求诊断</h3><p>30 分钟深度沟通，了解您的学历背景、实习经历、目标岗位和薪资期望，生成专属《药学求职力评估报告》。</p></div><div class="process-step-number">1</div></div>
+    <div class="process-step fade-up"><div class="process-step-content"><h3>&#x1F4DD; 简历重塑 &middot; 背景提升</h3><p>AI + 药学行业专家双重打磨简历，补充高含金量实习 / 项目经历建议，让您的简历通过 99% 的 ATS 筛选系统。</p></div><div class="process-step-number">2</div></div>
+    <div class="process-step fade-up"><div class="process-step-content"><h3>&#x1F3AF; 精准匹配 &middot; 名企直推</h3><p>「药智脑」引擎毫秒级匹配最优岗位，VIP 学员享受名企内推直通车，简历 48 小时内获得企业反馈。</p></div><div class="process-step-number">3</div></div>
+    <div class="process-step fade-up"><div class="process-step-content"><h3>&#x1F3A4; 面试特训 &middot; 全程陪跑</h3><p>药企在职高管 1v1 模拟面试，覆盖药学专业面和 HR 行为面，面试当天导师实时指导，复盘总结直到拿到 Offer。</p></div><div class="process-step-number">4</div></div>
+    <div class="process-step fade-up"><div class="process-step-content"><h3>&#x1F389; Offer 收割 &middot; 职后赋能</h3><p>薪资谈判策略支持 + 入职后 90 天跟踪辅导，确保顺利度过试用期。加入校友网络，持续获取行业晋升与跳槽机会。</p></div><div class="process-step-number">5</div></div>
+  </div>
+</section>
+
+<!-- ====== TESTIMONIALS ====== -->
+<section class="testimonials" id="testimonials">
+  <div class="section-art-text">口碑</div>
+  <div class="section-header fade-up">
+    <div class="section-tag">Testimonials</div>
+    <h2>52000+ 药学人的<span class="gradient-text">真实口碑</span></h2>
+    <p>每一条好评背后，都是一段从焦虑到欣喜的求职逆袭故事</p>
+  </div>
+  <div class="testimonials-grid">
+    <div class="testimonial-card fade-up"><div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="testimonial-text">「双非药学本科，原本以为进不了大药企。药聘通的简历重塑让我重新认识了自己的价值，导师帮我挖掘了实习经历中的亮点，最终拿到了恒瑞的药物研发岗 offer，年薪 28w！」</p><div class="testimonial-author"><div class="testimonial-avatar">陈</div><div><div class="testimonial-name">陈同学</div><div class="testimonial-role">某双非院校 &#x2192; 恒瑞医药 研发岗</div></div></div></div>
+    <div class="testimonial-card fade-up"><div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="testimonial-text">「考了两次执业药师都没过，药聘通的考证辅导计划真的太系统了，AI 刷题 + 名师点拨，第三次一口气全科通过！而且拿证后立刻帮我匹配到了连锁药房的高薪岗位。」</p><div class="testimonial-author"><div class="testimonial-avatar">王</div><div><div class="testimonial-name">王女士</div><div class="testimonial-role">社区药师 &#x2192; 大参林 主管药师</div></div></div></div>
+    <div class="testimonial-card fade-up"><div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="testimonial-text">「药剂学硕士毕业想转行做 RA，完全不知道怎么入手。药聘通的导师本身就是药明康德 RA 部门的，手把手带我做了一份完美的注册申报案例集，顺利入职！」</p><div class="testimonial-author"><div class="testimonial-avatar">李</div><div><div class="testimonial-name">李同学</div><div class="testimonial-role">药剂学硕士 &#x2192; 药明康德 RA 专员</div></div></div></div>
+    <div class="testimonial-card fade-up"><div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="testimonial-text">「在药厂做了 5 年 QA，想跳槽到外企一直碰壁。药聘通的薪资谈判指导太牛了，不仅帮我拿到了辉瑞的 offer，还帮我谈到了比原预期高 40% 的 salary package！」</p><div class="testimonial-author"><div class="testimonial-avatar">张</div><div><div class="testimonial-name">张先生</div><div class="testimonial-role">国内药厂 QA &#x2192; 辉瑞 质量保证经理</div></div></div></div>
+    <div class="testimonial-card fade-up"><div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="testimonial-text">「中药学专业，一直觉得就业面很窄。药聘通帮我发现了中药配方颗粒这个蓝海方向，匹配了一家快速成长的中药企业，现在已经是区域技术负责人了！」</p><div class="testimonial-author"><div class="testimonial-avatar">刘</div><div><div class="testimonial-name">刘同学</div><div class="testimonial-role">中药学本科 &#x2192; 天士力 技术主管</div></div></div></div>
+    <div class="testimonial-card fade-up"><div class="testimonial-stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="testimonial-text">「海归药学 PhD，回国求职两眼一抹黑。药聘通的 relocation 服务 + 行业人脉帮我快速适应国内环境，3 周内拿到百济神州的高级研究员 offer，package 非常非常满意！」</p><div class="testimonial-author"><div class="testimonial-avatar">赵</div><div><div class="testimonial-name">赵博士</div><div class="testimonial-role">海归 PhD &#x2192; 百济神州 高级研究员</div></div></div></div>
+  </div>
+</section>
+
+<!-- ====== PARTNERS ====== -->
+<section class="partners" id="partners">
+  <div class="section-art-text">合作</div>
+  <div class="section-header fade-up">
+    <div class="section-tag">Partners</div>
+    <h2>战略合作<span class="gradient-text">药企矩阵</span></h2>
+    <p>全球领先药企人才战略合作伙伴，部分独家内推资源</p>
+  </div>
+  <div class="partners-logos fade-up">
+    <div class="partner-logo">Pfizer 辉瑞</div>
+    <div class="partner-logo">Novartis 诺华</div>
+    <div class="partner-logo">Roche 罗氏</div>
+    <div class="partner-logo">AstraZeneca 阿斯利康</div>
+    <div class="partner-logo">恒瑞医药</div>
+    <div class="partner-logo">药明康德</div>
+    <div class="partner-logo">百济神州</div>
+    <div class="partner-logo">正大天晴</div>
+    <div class="partner-logo">天士力</div>
+    <div class="partner-logo">大参林</div>
+    <div class="partner-logo">老百姓大药房</div>
+    <div class="partner-logo">益丰药房</div>
+    <div class="partner-logo">一心堂</div>
+    <div class="partner-logo">复星医药</div>
+    <div class="partner-logo">石药集团</div>
+    <div class="partner-logo">齐鲁制药</div>
+  </div>
+</section>
+
+<!-- ====== CTA ====== -->
+<section class="cta-section" id="cta">
+  <div class="cta-bg-text">OFFER</div>
+  <div class="cta-content fade-up">
+    <h2>下一个拿高薪 Offer 的<br><span class="gradient-text">药学人，就是你</span></h2>
+    <p>立即预约 30 分钟免费 1v1 咨询，获取专属《药学求职力评估报告》<br>
+    每月限量 200 个免费名额，本月剩余 <strong style="color: var(--accent);">37</strong> 席</p>
+    <div class="cta-buttons">
+      <a href="https://www.bilibili.com/video/BV1GJ411x7h7/?spm_id_from=333.337.search-card.all.click&vd_source=554df1d1ed942dd6d2058ddcffb31d3a" target="_blank" rel="noopener noreferrer" class="btn-primary" style="font-size:18px; padding:22px 52px;">&#x260E;&#xFE0F; 立即预约免费咨询</a>
+      <a href="#" class="btn-secondary" style="font-size:18px; padding:22px 52px;">&#x1F4C4; 查看服务价格</a>
+    </div>
+    <div class="cta-trust">
+      &#x1F512; 信息严格保密 &nbsp;&middot;&nbsp; &#x2705; 不满意全额退款 &nbsp;&middot;&nbsp; &#x1F4DD; 服务协议公证保障
+    </div>
+  </div>
+</section>
+
+<!-- ====== FOOTER ====== -->
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <div class="logo" style="font-size:20px;"><div class="logo-icon" style="width:36px;height:36px;font-size:18px;">&#x2695;</div><span class="logo-text">药聘通</span></div>
+      <p>中国领先的药学专业求职中介平台，致力于为每一位药学人打通从校园到职场的最后一公里。</p>
+    </div>
+    <div class="footer-col"><h4>核心服务</h4><a href="#">AI 简历重塑</a><a href="#">岗位精准匹配</a><a href="#">模拟面试特训</a><a href="#">名企内推直推</a><a href="#">执业药师辅导</a></div>
+    <div class="footer-col"><h4>关于平台</h4><a href="#">关于我们</a><a href="#">团队介绍</a><a href="#">服务透明度</a><a href="#">合作药企</a><a href="#">加入我们</a></div>
+    <div class="footer-col"><h4>资源中心</h4><a href="#">药学求职指南</a><a href="#">薪资报告 2026</a><a href="#">药考备考攻略</a><a href="#">行业趋势白皮书</a><a href="#">校友社群</a></div>
+    <div class="footer-col"><h4>联系我们</h4><a href="#">400-888-YAOPIN</a><a href="#">hello@yaopintong.com</a><a href="#">微信公众号：药聘通</a><a href="#">小红书：@药聘通官方</a></div>
+  </div>
+  <div class="footer-bottom">
+    <span>&copy; 2026 药聘通 YaoPinTong. All rights reserved. &nbsp;|&nbsp; 沪ICP备2026XXXXXX号</span>
+    <span>本页面所有内容仅为展示用途，不构成真实服务承诺</span>
+  </div>
+</footer>
+
+<!-- Floating Badge -->
+<a href="#cta" class="floating-badge" title="立即咨询">&#x1F4AC;</a>
+
+<script>
+// ==============================
+// 1. CUSTOM CURSOR
+// ==============================
+(function() {
+  const dot = document.getElementById('cursorDot');
+  const ring = document.getElementById('cursorRing');
+  const glow = document.getElementById('cursorGlow');
+  let mx = 0, my = 0, rx = 0, ry = 0, gx = 0, gy = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx - 4 + 'px';
+    dot.style.top = my - 4 + 'px';
+  });
+
+  function animateCursor() {
+    rx += (mx - rx) * 0.15;
+    ry += (my - ry) * 0.15;
+    gx += (mx - gx) * 0.06;
+    gy += (my - gy) * 0.06;
+    ring.style.left = rx - 20 + 'px';
+    ring.style.top = ry - 20 + 'px';
+    glow.style.left = gx - 200 + 'px';
+    glow.style.top = gy - 200 + 'px';
+    requestAnimationFrame(animateCursor);
+  }
+  animateCursor();
+
+  document.querySelectorAll('a, button, .service-card, .advantage-card, .testimonial-card, .partner-logo').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.style.width = '60px'; ring.style.height = '60px';
+      ring.style.left = rx - 30 + 'px'; ring.style.top = ry - 30 + 'px';
+      ring.style.borderColor = 'rgba(168,85,247,0.6)';
+      dot.style.transform = 'scale(2)';
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.style.width = '40px'; ring.style.height = '40px';
+      ring.style.borderColor = 'rgba(0,229,255,0.4)';
+      dot.style.transform = 'scale(1)';
+    });
+  });
+})();
+
+// ==============================
+// 2. PRIMARY PARTICLE SYSTEM (with mouse interaction)
+// ==============================
+(function() {
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let mouseX = -1000, mouseY = -1000;
+  const COUNT = 120;
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+
+  const colors = [
+    'rgba(13,148,136,', 'rgba(6,182,212,', 'rgba(168,85,247,',
+    'rgba(245,158,11,', 'rgba(0,255,136,', 'rgba(0,229,255,'
+  ];
+
+  class Particle {
+    constructor() {
+      this.reset();
+    }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.vx = (Math.random() - 0.5) * 0.6;
+      this.vy = (Math.random() - 0.5) * 0.6;
+      this.radius = Math.random() * 2.5 + 0.5;
+      this.color = colors[Math.floor(Math.random() * colors.length)];
+      this.alpha = Math.random() * 0.6 + 0.15;
+      this.life = Math.random() * 1000 + 500;
+      this.age = 0;
+    }
+    update() {
+      // Mouse repulsion
+      const dx = this.x - mouseX;
+      const dy = this.y - mouseY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 150) {
+        const force = (150 - dist) / 150 * 0.8;
+        this.vx += (dx / dist) * force;
+        this.vy += (dy / dist) * force;
+      }
+      this.vx *= 0.98;
+      this.vy *= 0.98;
+      this.x += this.vx;
+      this.y += this.vy;
+      this.age++;
+      if (this.x < -50 || this.x > canvas.width + 50 || this.y < -50 || this.y > canvas.height + 50 || this.age > this.life) {
+        this.reset();
+      }
+    }
+    draw() {
+      const fadeAlpha = this.age < 60 ? this.age / 60 : (this.life - this.age) < 60 ? (this.life - this.age) / 60 : 1;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fillStyle = this.color + (this.alpha * fadeAlpha) + ')';
+      ctx.fill();
+      // Glow
+      if (this.radius > 1.5) {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius * 3, 0, Math.PI * 2);
+        ctx.fillStyle = this.color + (this.alpha * fadeAlpha * 0.1) + ')';
+        ctx.fill();
+      }
+    }
+  }
+
+  for (let i = 0; i < COUNT; i++) particles.push(new Particle());
+
+  function drawConnections() {
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120) {
+          const alpha = 0.06 * (1 - dist / 120);
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = 'rgba(13,148,136,' + alpha + ')';
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+      // Mouse connections
+      const mdx = particles[i].x - mouseX;
+      const mdy = particles[i].y - mouseY;
+      const mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+      if (mdist < 200) {
+        const alpha = 0.12 * (1 - mdist / 200);
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(mouseX, mouseY);
+        ctx.strokeStyle = 'rgba(0,229,255,' + alpha + ')';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    drawConnections();
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ==============================
+// 3. MOLECULAR STRUCTURE CANVAS (floating molecules)
+// ==============================
+(function() {
+  const canvas = document.getElementById('molecule-canvas');
+  const ctx = canvas.getContext('2d');
+  let molecules = [];
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  class Molecule {
+    constructor() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.vx = (Math.random() - 0.5) * 0.3;
+      this.vy = (Math.random() - 0.5) * 0.3;
+      this.rotation = Math.random() * Math.PI * 2;
+      this.rotSpeed = (Math.random() - 0.5) * 0.005;
+      this.scale = Math.random() * 0.5 + 0.3;
+      this.alpha = Math.random() * 0.06 + 0.02;
+      this.type = Math.floor(Math.random() * 4);
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      this.rotation += this.rotSpeed;
+      if (this.x < -100) this.x = canvas.width + 100;
+      if (this.x > canvas.width + 100) this.x = -100;
+      if (this.y < -100) this.y = canvas.height + 100;
+      if (this.y > canvas.height + 100) this.y = -100;
+    }
+    draw() {
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rotation);
+      ctx.scale(this.scale, this.scale);
+      ctx.strokeStyle = 'rgba(13,148,136,' + this.alpha + ')';
+      ctx.lineWidth = 1.5;
+      ctx.fillStyle = 'rgba(13,148,136,' + (this.alpha * 0.5) + ')';
+
+      if (this.type === 0) {
+        // Benzene ring
+        const r = 40;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 6;
+          const x = r * Math.cos(angle);
+          const y = r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+        // Inner ring
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 6;
+          const x = r * 0.6 * Math.cos(angle);
+          const y = r * 0.6 * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+        // Nodes
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 6;
+          ctx.beginPath();
+          ctx.arc(r * Math.cos(angle), r * Math.sin(angle), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (this.type === 1) {
+        // DNA-like double helix segment
+        for (let i = -3; i < 4; i++) {
+          const x1 = Math.sin(i * 0.8) * 25;
+          const x2 = -Math.sin(i * 0.8) * 25;
+          const y = i * 18;
+          ctx.beginPath(); ctx.arc(x1, y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x2, y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+        }
+      } else if (this.type === 2) {
+        // Pentagon ring (cyclopentane-like)
+        const r = 35;
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+          const x = r * Math.cos(angle);
+          const y = r * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+        for (let i = 0; i < 5; i++) {
+          const angle = (Math.PI * 2 / 5) * i - Math.PI / 2;
+          ctx.beginPath();
+          ctx.arc(r * Math.cos(angle), r * Math.sin(angle), 4, 0, Math.PI * 2);
+          ctx.fill();
+          // Side chains
+          const ox = (r + 20) * Math.cos(angle);
+          const oy = (r + 20) * Math.sin(angle);
+          ctx.beginPath();
+          ctx.moveTo(r * Math.cos(angle), r * Math.sin(angle));
+          ctx.lineTo(ox, oy);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ox, oy, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Chain molecule
+        for (let i = -4; i < 5; i++) {
+          const x = i * 18;
+          const y = Math.sin(i * 1.2) * 12;
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+          if (i < 4) {
+            const nx = (i + 1) * 18;
+            const ny = Math.sin((i + 1) * 1.2) * 12;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(nx, ny); ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  for (let i = 0; i < 15; i++) molecules.push(new Molecule());
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    molecules.forEach(m => { m.update(); m.draw(); });
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+
+// ==============================
+// 4. FLOATING ARTISTIC TEXT GENERATOR
+// ==============================
+(function() {
+  const layer = document.getElementById('artTextLayer');
+  const artData = [
+    // Giant Chinese characters
+    { text: '药', size: '35vw', cls: '', x: '5%', y: '15%', delay: 0 },
+    { text: '聘', size: '30vw', cls: 'accent', x: '60%', y: '45%', delay: -5 },
+    { text: '通', size: '28vw', cls: 'purple', x: '25%', y: '75%', delay: -10 },
+    { text: '医', size: '22vw', cls: '', x: '75%', y: '10%', delay: -3 },
+    { text: '方', size: '20vw', cls: 'accent', x: '10%', y: '55%', delay: -7 },
+    // Chemical formulas
+    { text: 'C18H21NO3', size: '16px', cls: 'formula', x: '5%', y: '8%', delay: -2 },
+    { text: 'C8H9NO2', size: '14px', cls: 'formula', x: '70%', y: '92%', delay: -4 },
+    { text: 'Pharmakon \u03C6\u03AC\u03C1\u03BC\u03B1\u03BA\u03BF\u03BD', size: '14px', cls: 'formula', x: '40%', y: '5%', delay: -6 },
+    { text: 'RX \u2116 DRUG', size: '13px', cls: 'formula', x: '82%', y: '35%', delay: -1 },
+    { text: 'C17H19NO3 \u00B7 HCl', size: '14px', cls: 'formula', x: '15%', y: '92%', delay: -8 },
+    { text: 'GMP \u00B7 GLP \u00B7 GCP', size: '12px', cls: 'formula', x: '55%', y: '88%', delay: -3 },
+    { text: '\u210F \u2207 \u03C8 = E \u03C8', size: '16px', cls: 'formula', x: '88%', y: '65%', delay: -9 },
+    { text: 'IC50 = 2.3 nM', size: '13px', cls: 'formula', x: '3%', y: '42%', delay: -5 },
+    { text: 'pH 7.4 \u00B7 37\u00B0C', size: '12px', cls: 'formula', x: '90%', y: '82%', delay: -2 },
+    // Latin / English decorative
+    { text: 'PHARMACEUTICAL', size: '8vw', cls: 'purple', x: '30%', y: '30%', delay: -4 },
+    { text: 'OFFER', size: '12vw', cls: '', x: '50%', y: '68%', delay: -6 },
+  ];
+
+  artData.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'art-char ' + d.cls;
+    el.textContent = d.text;
+    el.style.cssText = 'font-size:' + d.size + ';left:' + d.x + ';top:' + d.y + ';animation-delay:' + d.delay + 's;';
+    layer.appendChild(el);
+  });
+})();
+
+// ==============================
+// 5. CARD MOUSE-FOLLOW GLOW
+// ==============================
+document.querySelectorAll('.service-card').forEach(card => {
+  card.addEventListener('mousemove', e => {
+    const rect = card.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    card.style.setProperty('--mouse-x', x + '%');
+    card.style.setProperty('--mouse-y', y + '%');
+  });
+});
+
+// ==============================
+// 6. NAVBAR SCROLL
+// ==============================
+window.addEventListener('scroll', function() {
+  const navbar = document.getElementById('navbar');
+  navbar.classList.toggle('scrolled', window.scrollY > 50);
+});
+
+// ==============================
+// 7. SCROLL ANIMATIONS
+// ==============================
+const fadeObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.08 });
+document.querySelectorAll('.fade-up').forEach(el => fadeObserver.observe(el));
+
+// ==============================
+// 8. COUNTER ANIMATION
+// ==============================
+const counterObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const el = entry.target;
+    if (el.dataset.counted) return;
+    el.dataset.counted = 'true';
+    const target = parseFloat(el.dataset.target);
+    const suffix = el.dataset.suffix || '';
+    const isFloat = target % 1 !== 0;
+    const duration = 2500;
+    const start = performance.now();
+    function update(now) {
+      const elapsed = now - start;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      const current = eased * target;
+      el.textContent = isFloat ? current.toFixed(1) + suffix : Math.floor(current).toLocaleString() + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+      else el.textContent = isFloat ? target.toFixed(1) + suffix : target.toLocaleString() + suffix;
+    }
+    requestAnimationFrame(update);
+  });
+}, { threshold: 0.5 });
+document.querySelectorAll('.stat-number').forEach(el => counterObserver.observe(el));
+
+// ==============================
+// 9. SMOOTH SCROLL
+// ==============================
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function(e) {
+    e.preventDefault();
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+</body>
+</html>
